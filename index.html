@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>牛頓第二運動定律 (F = ma) 物理虛擬實驗室</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap');
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .chalkboard {
+      background: linear-gradient(145deg, #1b4332 0%, #143628 100%);
+      border: 6px solid #78350f;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.45), 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+    .btn-press:active {
+      transform: translateY(1px);
+    }
+  </style>
+</head>
+<body class="min-h-screen p-3 md:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+
+    <!-- 頂部標題與實驗切換 -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 bg-emerald-700 text-white text-xs font-bold rounded-md tracking-wider">高二物理實驗室</span>
+          <span class="text-xs font-medium text-slate-500">重力加速度 g = 10 m/s²</span>
+        </div>
+        <h1 class="text-2xl md:text-3xl font-black text-slate-800 mt-1">
+          牛頓第二運動定律 <span class="text-emerald-700 mono">(&Sigma;F = ma)</span>
+        </h1>
+      </div>
+
+      <!-- 實驗模式選擇器 -->
+      <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
+        <button id="tab-exp1" onclick="switchExp(1)"
+          class="px-4 py-2.5 rounded-lg text-sm font-bold transition-all bg-emerald-700 text-white shadow-sm">
+          實驗 1：測量 F 與 a 關係
+        </button>
+        <button id="tab-exp2" onclick="switchExp(2)"
+          class="px-4 py-2.5 rounded-lg text-sm font-bold transition-all text-slate-600 hover:bg-white/70">
+          實驗 2：測量 a 與總質量關係
+        </button>
+      </div>
+    </header>
+
+    <!-- 器材參數規格列 -->
+    <section class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm flex flex-col justify-between">
+        <span class="text-xs text-slate-500">滑車質量 (m₁)</span>
+        <span class="text-lg font-bold text-slate-800 mono mt-0.5">250 g <span class="text-xs font-normal text-slate-400">(0.25 kg)</span></span>
+      </div>
+      <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm flex flex-col justify-between">
+        <span class="text-xs text-slate-500">掛鉤質量 (m₂)</span>
+        <span class="text-lg font-bold text-slate-800 mono mt-0.5">10 g <span class="text-xs font-normal text-slate-400">(0.01 kg)</span></span>
+      </div>
+      <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm flex flex-col justify-between">
+        <span class="text-xs text-slate-500">單個槽碼質量 (m)</span>
+        <span class="text-lg font-bold text-amber-600 mono mt-0.5">10 g × 4 個</span>
+      </div>
+      <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm flex flex-col justify-between">
+        <span class="text-xs text-slate-500">系統總質量 (M<sub>總</sub>)</span>
+        <span id="stat-total-mass" class="text-lg font-bold text-emerald-700 mono mt-0.5">300 g (0.30 kg)</span>
+      </div>
+      <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm flex flex-col justify-between col-span-2 sm:col-span-1">
+        <span class="text-xs text-slate-500">系統所受外力 (F)</span>
+        <span id="stat-force" class="text-lg font-bold text-rose-600 mono mt-0.5">0.10 N</span>
+      </div>
+    </section>
+
+    <!-- 主要工作區：左側實驗動畫與控制、右側數據與圖表 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- 左側 7 欄：實驗動畫舞台 + 操作面板 + 黑板原理說明 -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- 實驗動畫視窗 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-4 py-3 bg-slate-800 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="stage-title" class="text-sm font-bold">實驗 1 模擬實驗台（控制變因：系統總質量固定 300 g）</span>
+            </div>
+            <span id="timer-display" class="mono text-xs bg-slate-700 px-2.5 py-1 rounded text-amber-300">t = 0.00 s</span>
+          </div>
+
+          <!-- SVG 物理實驗動畫畫布 -->
+          <div class="relative bg-slate-50 border-b border-slate-200">
+            <svg id="sim-svg" viewBox="0 0 720 340" class="w-full h-auto block select-none">
+              <defs>
+                <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e2e8f0" stroke-width="0.8"/>
+                </pattern>
+              </defs>
+              <rect width="720" height="340" fill="url(#grid)" />
+
+              <!-- 實驗桌與滑軌 -->
+              <rect x="130" y="138" width="560" height="14" rx="2" fill="#475569" />
+              <rect x="145" y="152" width="535" height="175" fill="#cbd5e1" opacity="0.45" />
+              <line x1="145" y1="152" x2="145" y2="330" stroke="#64748b" stroke-width="4" />
+
+              <!-- 滑軌刻度尺 -->
+              <g id="ruler-ticks" stroke="#94a3b8" stroke-width="1"></g>
+
+              <!-- 定滑輪支架與滑輪 -->
+              <polygon points="130,138 112,115 138,115" fill="#334155" />
+              <circle cx="115" cy="115" r="16" fill="#94a3b8" stroke="#1e293b" stroke-width="3" />
+              <circle cx="115" cy="115" r="4" fill="#1e293b" />
+
+              <!-- 打點計時器 -->
+              <rect x="615" y="102" width="62" height="36" rx="4" fill="#1e293b" />
+              <rect x="622" y="108" width="20" height="10" rx="2" fill="#ef4444" />
+              <text x="646" y="131" fill="#f8fafc" font-size="10" text-anchor="middle" font-weight="bold">打點計時器</text>
+
+              <!-- 紙帶 -->
+              <line id="paper-tape" x1="480" y1="122" x2="675" y2="122" stroke="#ffffff" stroke-width="7" />
+              <line id="paper-tape-border" x1="480" y1="122" x2="675" y2="122" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2" />
+              <!-- 紙帶上的打點痕跡群組 -->
+              <g id="tape-dots"></g>
+
+              <!-- 細線（水平段 + 垂直段） -->
+              <line id="string-horiz" x1="115" y1="99" x2="410" y2="99" stroke="#d97706" stroke-width="2" />
+              <line id="string-vert" x1="99" y1="115" x2="99" y2="185" stroke="#d97706" stroke-width="2" />
+
+              <!-- 滑車群組（會隨位移 dx 向左移動） -->
+              <g id="cart-group" transform="translate(0, 0)">
+                <!-- 車身 -->
+                <rect x="410" y="92" width="90" height="34" rx="6" fill="#0284c7" stroke="#0369a1" stroke-width="2" />
+                <text x="455" y="113" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">滑車 250g</text>
+                <!-- 車輪 -->
+                <circle cx="428" cy="131" r="7" fill="#1e293b" />
+                <circle cx="428" cy="131" r="2.5" fill="#94a3b8" />
+                <circle cx="482" cy="131" r="7" fill="#1e293b" />
+                <circle cx="482" cy="131" r="2.5" fill="#94a3b8" />
+                <!-- 滑車上的砝碼插槽 -->
+                <g id="cart-weights"></g>
+              </g>
+
+              <!-- 掛鉤群組（會隨位移 dx 向下移動） -->
+              <g id="hanger-group" transform="translate(0, 0)">
+                <!-- 掛鉤本體 -->
+                <path d="M 99 185 L 99 194 A 5 5 0 1 0 104 199" fill="none" stroke="#475569" stroke-width="2.5" stroke-linecap="round" />
+                <rect x="85" y="203" width="28" height="7" rx="2" fill="#475569" />
+                <rect x="97" y="196" width="4" height="7" fill="#475569" />
+                <text x="77" y="208" fill="#334155" font-size="11" font-weight="bold" text-anchor="end">掛鉤 10g</text>
+                <!-- 掛鉤上的砝碼插槽 -->
+                <g id="hanger-weights"></g>
+              </g>
+
+              <!-- 即時加速度顯示浮標 -->
+              <g id="accel-badge" transform="translate(175, 25)">
+                <rect x="0" y="0" width="225" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+                <text x="14" y="18" fill="#64748b" font-size="11" font-weight="bold">本次測得加速度 a：</text>
+                <text id="svg-accel-val" x="14" y="36" fill="#047857" font-size="15" font-weight="bold" class="mono">準備就緒（請按釋放滑車）</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- 砝碼調整與實驗控制面板 -->
+          <div class="p-4 md:p-5 bg-white space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+              <div>
+                <h3 id="control-label" class="font-bold text-slate-800 text-base">調整掛鉤上的砝碼數量（每次移動 1 個 10g 槽碼）</h3>
+                <p id="control-hint" class="text-xs text-slate-500 mt-0.5">實驗 1 規則：將滑車上的砝碼逐一改掛到掛鉤上，總質量維持 300 g 不變。</p>
+              </div>
+
+              <!-- 砝碼加減按鈕組 -->
+              <div class="flex items-center gap-3 bg-amber-50 border border-amber-200 px-3.5 py-2 rounded-xl self-start sm:self-auto">
+                <button id="btn-minus" onclick="changeWeights(-1)"
+                  class="btn-press w-9 h-9 rounded-lg bg-white border border-amber-300 text-amber-800 font-black text-lg hover:bg-amber-100 disabled:opacity-40 disabled:cursor-not-allowed">
+                  −
+                </button>
+                <div class="text-center min-w-[92px]">
+                  <div id="weight-count-title" class="text-xs text-amber-700 font-bold">掛鉤砝碼數</div>
+                  <div id="weight-count-val" class="text-lg font-black text-amber-900 mono">0 個 (0g)</div>
+                </div>
+                <button id="btn-plus" onclick="changeWeights(1)"
+                  class="btn-press w-9 h-9 rounded-lg bg-white border border-amber-300 text-amber-800 font-black text-lg hover:bg-amber-100 disabled:opacity-40 disabled:cursor-not-allowed">
+                  +
+                </button>
+              </div>
+            </div>
+
+            <!-- 動作執行按鈕 -->
+            <div class="flex flex-wrap items-center gap-3">
+              <button id="btn-run" onclick="startExperiment()"
+                class="btn-press flex-1 min-w-[180px] py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow-sm transition flex items-center justify-center gap-2">
+                <span>▶ 啟動打點計時器並釋放滑車</span>
+              </button>
+              <button id="btn-reset-pos" onclick="resetCartPosition()"
+                class="btn-press py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                ↺ 滑車復位
+              </button>
+              <button onclick="clearAllData()"
+                class="btn-press py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-sm transition">
+                🗑 清除紀錄
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 黑板教學重點區（還原課堂板書推導） -->
+        <div class="chalkboard rounded-2xl p-5 text-white space-y-3">
+          <div class="flex items-center justify-between border-b border-emerald-700/80 pb-2">
+            <h3 id="board-title" class="font-bold text-amber-300 text-base tracking-wide">黑板原理推導：實驗 1（測量 F 與 a 關係）</h3>
+            <span class="text-xs text-emerald-200 bg-emerald-900/70 px-2.5 py-0.5 rounded">g = 10 m/s²</span>
+          </div>
+          <div id="board-content" class="text-sm leading-relaxed text-emerald-50 space-y-2">
+            <!-- 由 JS 動態填入對應實驗推導 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側 5 欄：實驗數據表 + 即時關係圖 -->
+      <div class="lg:col-span-5 space-y-5">
+
+        <!-- 關係圖表卡片 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 id="chart-title" class="font-black text-slate-800 text-lg">F − a 關係圖</h2>
+              <p id="chart-subtitle" class="text-xs text-slate-500">每次釋放滑車後，數據點將自動繪製於座標平面上</p>
+            </div>
+            <!-- 實驗 2 專用：切換 X 軸顯示 1/M 或 M -->
+            <div id="exp2-axis-toggle" class="hidden bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs font-bold">
+              <button id="btn-inv-m" onclick="toggleExp2Axis(true)" class="px-2.5 py-1 rounded bg-emerald-700 text-white">1 / 總質量</button>
+              <button id="btn-raw-m" onclick="toggleExp2Axis(false)" class="px-2.5 py-1 rounded text-slate-600">總質量 M</button>
+            </div>
+          </div>
+
+          <!-- SVG 數據圖表 -->
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-2">
+            <svg id="chart-svg" viewBox="0 0 440 310" class="w-full h-auto block"></svg>
+          </div>
+          <div id="chart-conclusion" class="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-medium hidden"></div>
+        </div>
+
+        <!-- 實驗數據紀錄表 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-black text-slate-800 text-base">實驗數據紀錄表</h2>
+            <span id="record-count" class="text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">已測得 0 / 5 組</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr id="table-head" class="border-b-2 border-slate-200 text-xs text-slate-500 bg-slate-50">
+                  <!-- 由 JS 動態產生欄位 -->
+                </tr>
+              </thead>
+              <tbody id="table-body" class="divide-y divide-slate-100 mono text-xs md:text-sm">
+                <tr>
+                  <td colspan="5" class="py-8 text-center text-slate-400 font-sans">
+                    尚未有實驗數據，請調整砝碼後點擊「啟動打點計時器並釋放滑車」
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const G = 10;
+    const M_CART = 250;
+    const M_HANGER = 10;
+    const M_WEIGHT = 10;
+    const TOTAL_WEIGHTS = 4;
+
+    let currentExp = 1;
+    let nHanger = 0;
+    let nCart = 4;
+    let isRunning = false;
+    let animFrameId = null;
+    let exp2UseInverseMass = true;
+
+    let recordsExp1 = [];
+    let recordsExp2 = [];
+
+    function initRuler() {
+      const g = document.getElementById('ruler-ticks');
+      let html = '';
+      for (let x = 150; x <= 600; x += 25) {
+        const h = (x - 150) % 100 === 0 ? 10 : 5;
+        html += `<line x1="${x}" y1="138" x2="${x}" y2="${138 + h}" />`;
+      }
+      g.innerHTML = html;
+    }
+
+    function switchExp(expNum) {
+      if (isRunning) cancelAnimationFrame(animFrameId);
+      isRunning = false;
+      currentExp = expNum;
+
+      const tab1 = document.getElementById('tab-exp1');
+      const tab2 = document.getElementById('tab-exp2');
+      if (expNum === 1) {
+        tab1.className = 'px-4 py-2.5 rounded-lg text-sm font-bold transition-all bg-emerald-700 text-white shadow-sm';
+        tab2.className = 'px-4 py-2.5 rounded-lg text-sm font-bold transition-all text-slate-600 hover:bg-white/70';
+        nHanger = 0;
+        nCart = 4;
+      } else {
+        tab2.className = 'px-4 py-2.5 rounded-lg text-sm font-bold transition-all bg-emerald-700 text-white shadow-sm';
+        tab1.className = 'px-4 py-2.5 rounded-lg text-sm font-bold transition-all text-slate-600 hover:bg-white/70';
+        nHanger = 0;
+        nCart = 4;
+      }
+
+      updateUI();
+      resetCartPosition();
+    }
+
+    function changeWeights(delta) {
+      if (isRunning) return;
+      if (currentExp === 1) {
+        const nextHanger = nHanger + delta;
+        if (nextHanger >= 0 && nextHanger <= TOTAL_WEIGHTS) {
+          nHanger = nextHanger;
+          nCart = TOTAL_WEIGHTS - nHanger;
+        }
+      } else {
+        const nextCart = nCart + delta;
+        if (nextCart >= 0 && nextCart <= TOTAL_WEIGHTS) {
+          nCart = nextCart;
+          nHanger = 0;
+        }
+      }
+      resetCartPosition();
+      updateUI();
+    }
+
+    function getPhysicsState() {
+      const m1 = M_CART;
+      const m2 = M_HANGER;
+      const hangingMass = m2 + nHanger * M_WEIGHT;
+      const cartTotalMass = m1 + nCart * M_WEIGHT;
+      const totalMass = hangingMass + cartTotalMass;
+      const forceN = (hangingMass / 1000) * G;
+      const totalMassKg = totalMass / 1000;
+      const accel = forceN / totalMassKg;
+
+      return {
+        nHanger,
+        nCart,
+        hangingMass,
+        cartTotalMass,
+        totalMass,
+        totalMassKg,
+        forceN,
+        accel
+      };
+    }
+
+    function renderWeightsVisual() {
+      const cartWeightsG = document.getElementById('cart-weights');
+      let cartHtml = '';
+      for (let i = 0; i < nCart; i++) {
+        const y = 83 - i * 9;
+        cartHtml += `
+          <rect x="435" y="${y}" width="40" height="7" rx="1.5" fill="#f59e0b" stroke="#b45309" stroke-width="1" />
+          <text x="455" y="${y + 5.5}" fill="#78350f" font-size="6" font-weight="bold" text-anchor="middle">10g</text>
+        `;
+      }
+      cartWeightsG.innerHTML = cartHtml;
+
+      const hangerWeightsG = document.getElementById('hanger-weights');
+      let hangerHtml = '';
+      for (let i = 0; i < nHanger; i++) {
+        const y = 211 + i * 9;
+        hangerHtml += `
+          <rect x="86" y="${y}" width="26" height="7" rx="1.5" fill="#f59e0b" stroke="#b45309" stroke-width="1" />
+          <text x="99" y="${y + 5.5}" fill="#78350f" font-size="6" font-weight="bold" text-anchor="middle">10g</text>
+        `;
+      }
+      hangerWeightsG.innerHTML = hangerHtml;
+    }
+
+    function updateUI() {
+      const st = getPhysicsState();
+
+      document.getElementById('stat-total-mass').innerHTML = `${st.totalMass} g <span class="text-xs font-normal text-slate-400">(${st.totalMassKg.toFixed(2)} kg)</span>`;
+      document.getElementById('stat-force').textContent = `${st.forceN.toFixed(2)} N`;
+
+      if (currentExp === 1) {
+        document.getElementById('stage-title').textContent = '實驗 1 模擬實驗台（控制變因：系統總質量固定 300 g）';
+        document.getElementById('control-label').textContent = '調整掛鉤上的砝碼數量（從滑車移至掛鉤）';
+        document.getElementById('control-hint').textContent = '步驟：將滑車上的 4 個 10g 槽碼逐一改掛到掛鉤上，系統總質量維持 300 g 不變。';
+        document.getElementById('weight-count-title').textContent = '掛鉤上砝碼數';
+        document.getElementById('weight-count-val').textContent = `${nHanger} 個 (${nHanger * 10}g)`;
+        document.getElementById('btn-minus').disabled = (nHanger <= 0 || isRunning);
+        document.getElementById('btn-plus').disabled = (nHanger >= TOTAL_WEIGHTS || isRunning);
+
+        document.getElementById('board-title').textContent = '黑板原理推導：實驗 1（測量 F 與 a 關係）';
+        document.getElementById('board-content').innerHTML = `
+          <p>1. 滑車＋滑車上砝碼受力：<span class="mono text-amber-300">T = (N₁m + m₁) a</span></p>
+          <p>2. 掛鉤＋掛鉤上砝碼受力：<span class="mono text-amber-300">W − T = (N₂m + m₂) a</span></p>
+          <p>3. 兩式相加得系統加速度：<span class="mono bg-emerald-950/80 px-2 py-1 rounded text-amber-200">a = [ (N₂m + m₂) / ((N₁+N₂)m + m₁ + m₂) ] · g</span></p>
+          <p class="text-emerald-200 text-xs pt-1">★ 因為砝碼只是從滑車移到掛鉤，分母「總質量 = 300 g」固定不變，故外力 <span class="mono">F = (N₂m + m₂)g</span> 與加速度 <span class="mono">a</span> 成正比！</p>
+        `;
+
+        document.getElementById('chart-title').textContent = '實驗 1：F − a 關係圖';
+        document.getElementById('chart-subtitle').textContent = '橫軸：外力 F (N) ｜ 縱軸：加速度 a (m/s²)';
+        document.getElementById('exp2-axis-toggle').classList.add('hidden');
+      } else {
+        document.getElementById('stage-title').textContent = '實驗 2 模擬實驗台（控制變因：外力 F 固定 0.10 N）';
+        document.getElementById('control-label').textContent = '調整滑車上的砝碼數量（逐一移除滑車上砝碼）';
+        document.getElementById('control-hint').textContent = '步驟：掛鉤維持 0 個槽碼（僅掛鉤重 10g，F = 0.10 N），逐一移除滑車上的 10g 槽碼。';
+        document.getElementById('weight-count-title').textContent = '滑車上砝碼數';
+        document.getElementById('weight-count-val').textContent = `${nCart} 個 (${nCart * 10}g)`;
+        document.getElementById('btn-minus').disabled = (nCart <= 0 || isRunning);
+        document.getElementById('btn-plus').disabled = (nCart >= TOTAL_WEIGHTS || isRunning);
+
+        document.getElementById('board-title').textContent = '黑板原理推導：實驗 2（測量 a 與總質量關係）';
+        document.getElementById('board-content').innerHTML = `
+          <p>1. 滑車＋滑車上砝碼受力：<span class="mono text-amber-300">T = (Nm + m₁) a</span></p>
+          <p>2. 掛鉤受力（不放槽碼）：<span class="mono text-amber-300">W − T = m₂ a</span></p>
+          <p>3. 兩式相加得系統加速度：<span class="mono bg-emerald-950/80 px-2 py-1 rounded text-amber-200">a = [ m₂ / (Nm + m₁ + m₂) ] · g</span></p>
+          <p class="text-emerald-200 text-xs pt-1">★ 分子 <span class="mono">F = m₂g = 0.10 N</span> 固定不變，總質量與加速度 <span class="mono">a</span> 成反比（故 <span class="mono">a</span> 與 <span class="mono">1/總質量</span> 成正比斜直線）。</p>
+        `;
+
+        document.getElementById('chart-title').textContent = exp2UseInverseMass ? '實驗 2：a − (1 / 總質量) 關係圖' : '實驗 2：a − 總質量 關係圖';
+        document.getElementById('chart-subtitle').textContent = exp2UseInverseMass
+          ? '橫軸：總質量倒數 1/M (kg⁻¹) ｜ 縱軸：加速度 a (m/s²)'
+          : '橫軸：系統總質量 M (kg) ｜ 縱軸：加速度 a (m/s²)';
+        document.getElementById('exp2-axis-toggle').classList.remove('hidden');
+      }
+
+      renderWeightsVisual();
+      renderTable();
+      renderChart();
+    }
+
+    function toggleExp2Axis(useInverse) {
+      exp2UseInverseMass = useInverse;
+      document.getElementById('btn-inv-m').className = useInverse
+        ? 'px-2.5 py-1 rounded bg-emerald-700 text-white'
+        : 'px-2.5 py-1 rounded text-slate-600';
+      document.getElementById('btn-raw-m').className = !useInverse
+        ? 'px-2.5 py-1 rounded bg-emerald-700 text-white'
+        : 'px-2.5 py-1 rounded text-slate-600';
+      updateUI();
+    }
+
+    function resetCartPosition() {
+      if (isRunning) {
+        cancelAnimationFrame(animFrameId);
+        isRunning = false;
+      }
+      document.getElementById('cart-group').setAttribute('transform', 'translate(0, 0)');
+      document.getElementById('hanger-group').setAttribute('transform', 'translate(0, 0)');
+      document.getElementById('string-horiz').setAttribute('x2', '410');
+      document.getElementById('string-vert').setAttribute('y2', '185');
+      document.getElementById('paper-tape').setAttribute('x1', '480');
+      document.getElementById('paper-tape-border').setAttribute('x1', '480');
+      document.getElementById('tape-dots').innerHTML = '';
+      document.getElementById('timer-display').textContent = 't = 0.00 s';
+      document.getElementById('svg-accel-val').textContent = '準備就緒（請按釋放滑車）';
+      document.getElementById('btn-run').disabled = false;
+      document.getElementById('btn-run').classList.remove('opacity-50', 'cursor-not-allowed');
+      updateButtonsLock(false);
+    }
+
+    function updateButtonsLock(lock) {
+      document.getElementById('btn-minus').disabled = lock || (currentExp === 1 ? nHanger <= 0 : nCart <= 0);
+      document.getElementById('btn-plus').disabled = lock || (currentExp === 1 ? nHanger >= TOTAL_WEIGHTS : nCart >= TOTAL_WEIGHTS);
+    }
+
+    function startExperiment() {
+      if (isRunning) return;
+      resetCartPosition();
+
+      isRunning = true;
+      updateButtonsLock(true);
+      document.getElementById('btn-run').disabled = true;
+      document.getElementById('btn-run').classList.add('opacity-50', 'cursor-not-allowed');
+
+      const st = getPhysicsState();
+      const maxPxTravel = 115;
+      const pxPerMeter = 120;
+      const totalTime = Math.sqrt((2 * (maxPxTravel / pxPerMeter)) / st.accel);
+
+      let startTime = null;
+      let lastDotTime = 0;
+      const dotInterval = totalTime / 11;
+      let dotsHtml = '';
+
+      document.getElementById('svg-accel-val').textContent = '測量中...';
+
+      function step(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const elapsedSec = (timestamp - startTime) / 1000;
+        const t = Math.min(elapsedSec, totalTime);
+
+        const distMeters = 0.5 * st.accel * t * t;
+        const dx = Math.min(distMeters * pxPerMeter, maxPxTravel);
+
+        document.getElementById('cart-group').setAttribute('transform', `translate(${-dx}, 0)`);
+        document.getElementById('hanger-group').setAttribute('transform', `translate(0, ${dx})`);
+        document.getElementById('string-horiz').setAttribute('x2', `${410 - dx}`);
+        document.getElementById('string-vert').setAttribute('y2', `${185 + dx}`);
+
+        const tapeLeft = 480 - dx;
+        document.getElementById('paper-tape').setAttribute('x1', `${tapeLeft}`);
+        document.getElementById('paper-tape-border').setAttribute('x1', `${tapeLeft}`);
+
+        if (t - lastDotTime >= dotInterval && dx < maxPxTravel) {
+          lastDotTime = t;
+          dotsHtml += `<circle cx="615" cy="122" r="2" fill="#ef4444" data-born-dx="${dx}" />`;
+        }
+
+        const parser = new DOMParser();
+        const tempSvg = parser.parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${dotsHtml}</svg>`, 'image/svg+xml');
+        const circles = tempSvg.querySelectorAll('circle');
+        let renderedDots = '';
+        circles.forEach(c => {
+          const bornDx = parseFloat(c.getAttribute('data-born-dx'));
+          const currentDotX = 615 - (dx - bornDx);
+          if (currentDotX >= tapeLeft + 4) {
+            renderedDots += `<circle cx="${currentDotX.toFixed(1)}" cy="122" r="2.1" fill="#dc2626" />`;
+          }
+        });
+        document.getElementById('tape-dots').innerHTML = renderedDots;
+
+        document.getElementById('timer-display').textContent = `t = ${t.toFixed(2)} s`;
+
+        if (t < totalTime) {
+          animFrameId = requestAnimationFrame(step);
+        } else {
+          isRunning = false;
+          updateButtonsLock(false);
+          document.getElementById('btn-run').disabled = false;
+          document.getElementById('btn-run').classList.remove('opacity-50', 'cursor-not-allowed');
+          document.getElementById('svg-accel-val').textContent = `${st.accel.toFixed(2)} m/s²`;
+
+          saveExperimentRecord(st);
+        }
+      }
+
+      animFrameId = requestAnimationFrame(step);
+    }
+
+    function saveExperimentRecord(st) {
+      if (currentExp === 1) {
+        const idx = recordsExp1.findIndex(r => r.nHanger === st.nHanger);
+        const item = {
+          nHanger: st.nHanger,
+          nCart: st.nCart,
+          forceN: st.forceN,
+          totalMassKg: st.totalMassKg,
+          accel: st.accel
+        };
+        if (idx >= 0) recordsExp1[idx] = item;
+        else recordsExp1.push(item);
+        recordsExp1.sort((a, b) => a.forceN - b.forceN);
+      } else {
+        const idx = recordsExp2.findIndex(r => r.nCart === st.nCart);
+        const item = {
+          nCart: st.nCart,
+          totalMassG: st.totalMass,
+          totalMassKg: st.totalMassKg,
+          invMass: 1 / st.totalMassKg,
+          forceN: st.forceN,
+          accel: st.accel
+        };
+        if (idx >= 0) recordsExp2[idx] = item;
+        else recordsExp2.push(item);
+        recordsExp2.sort((a, b) => b.totalMassKg - a.totalMassKg);
+      }
+      renderTable();
+      renderChart();
+    }
+
+    function clearAllData() {
+      if (currentExp === 1) recordsExp1 = [];
+      else recordsExp2 = [];
+      resetCartPosition();
+      renderTable();
+      renderChart();
+    }
+
+    function renderTable() {
+      const thead = document.getElementById('table-head');
+      const tbody = document.getElementById('table-body');
+      const records = currentExp === 1 ? recordsExp1 : recordsExp2;
+      document.getElementById('record-count').textContent = `已測得 ${records.length} / 5 組`;
+
+      if (currentExp === 1) {
+        thead.innerHTML = `
+          <th class="py-2.5 px-2.5">次別</th>
+          <th class="py-2.5 px-2.5">掛鉤砝碼</th>
+          <th class="py-2.5 px-2.5">外力 F (N)</th>
+          <th class="py-2.5 px-2.5">總質量 (kg)</th>
+          <th class="py-2.5 px-2.5 text-emerald-700">加速度 a (m/s²)</th>
+        `;
+        if (records.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 font-sans">尚未有實驗 1 數據，請調整掛鉤砝碼後釋放滑車</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = records.map((r, i) => `
+          <tr class="hover:bg-emerald-50/50 transition">
+            <td class="py-2.5 px-2.5 font-bold text-slate-500">#${i + 1}</td>
+            <td class="py-2.5 px-2.5">${r.nHanger} 個</td>
+            <td class="py-2.5 px-2.5 font-bold text-rose-600">${r.forceN.toFixed(2)}</td>
+            <td class="py-2.5 px-2.5 text-slate-600">${r.totalMassKg.toFixed(2)}</td>
+            <td class="py-2.5 px-2.5 font-black text-emerald-700">${r.accel.toFixed(2)}</td>
+          </tr>
+        `).join('');
+      } else {
+        thead.innerHTML = `
+          <th class="py-2.5 px-2">次別</th>
+          <th class="py-2.5 px-2">滑車砝碼</th>
+          <th class="py-2.5 px-2">總質量 M (kg)</th>
+          <th class="py-2.5 px-2">1/M (kg⁻¹)</th>
+          <th class="py-2.5 px-2 text-emerald-700">加速度 a (m/s²)</th>
+        `;
+        if (records.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 font-sans">尚未有實驗 2 數據，請移除滑車砝碼後釋放滑車</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = records.map((r, i) => `
+          <tr class="hover:bg-emerald-50/50 transition">
+            <td class="py-2.5 px-2 font-bold text-slate-500">#${i + 1}</td>
+            <td class="py-2.5 px-2">${r.nCart} 個</td>
+            <td class="py-2.5 px-2 font-bold text-slate-800">${r.totalMassKg.toFixed(2)}</td>
+            <td class="py-2.5 px-2 text-indigo-600 font-bold">${r.invMass.toFixed(2)}</td>
+            <td class="py-2.5 px-2 font-black text-emerald-700">${r.accel.toFixed(2)}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function renderChart() {
+      const svg = document.getElementById('chart-svg');
+      const conclusionBox = document.getElementById('chart-conclusion');
+      const records = currentExp === 1 ? recordsExp1 : recordsExp2;
+
+      const padL = 54, padR = 24, padT = 22, padB = 46;
+      const w = 440 - padL - padR;
+      const h = 310 - padT - padB;
+
+      let xMax, yMax, xTicks, yTicks, xLabel, yLabel;
+
+      if (currentExp === 1) {
+        xMax = 0.60;
+        yMax = 2.00;
+        xTicks = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6];
+        yTicks = [0, 0.5, 1.0, 1.5, 2.0];
+        xLabel = '外力 F (N)';
+        yLabel = '加速度 a (m/s²)';
+      } else if (exp2UseInverseMass) {
+        xMax = 4.5;
+        yMax = 0.50;
+        xTicks = [0, 1.0, 2.0, 3.0, 4.0];
+        yTicks = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
+        xLabel = '1 / 總質量 (kg⁻¹)';
+        yLabel = '加速度 a (m/s²)';
+      } else {
+        xMax = 0.35;
+        yMax = 0.50;
+        xTicks = [0, 0.10, 0.20, 0.30];
+        yTicks = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
+        xLabel = '系統總質量 M (kg)';
+        yLabel = '加速度 a (m/s²)';
+      }
+
+      const mapX = val => padL + (val / xMax) * w;
+      const mapY = val => padT + h - (val / yMax) * h;
+
+      let html = '';
+
+      yTicks.forEach(yt => {
+        const y = mapY(yt);
+        html += `<line x1="${padL}" y1="${y}" x2="${padL + w}" y2="${y}" stroke="#e2e8f0" stroke-width="1" />`;
+        html += `<text x="${padL - 8}" y="${y + 4}" fill="#64748b" font-size="10" text-anchor="end" class="mono">${yt.toFixed(currentExp === 1 || !exp2UseInverseMass ? 1 : 1)}</text>`;
+      });
+
+      xTicks.forEach(xt => {
+        const x = mapX(xt);
+        html += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + h}" stroke="#e2e8f0" stroke-width="1" />`;
+        html += `<text x="${x}" y="${padT + h + 16}" fill="#64748b" font-size="10" text-anchor="middle" class="mono">${xt.toFixed(currentExp === 1 ? 1 : (exp2UseInverseMass ? 1 : 2))}</text>`;
+      });
+
+      html += `<line x1="${padL}" y1="${padT + h}" x2="${padL + w}" y2="${padT + h}" stroke="#334155" stroke-width="1.8" />`;
+      html += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + h}" stroke="#334155" stroke-width="1.8" />`;
+
+      html += `<text x="${padL + w / 2}" y="${padT + h + 36}" fill="#1e293b" font-size="11" font-weight="bold" text-anchor="middle">${xLabel}</text>`;
+      html += `<text x="15" y="${padT + h / 2}" fill="#1e293b" font-size="11" font-weight="bold" text-anchor="middle" transform="rotate(-90, 15, ${padT + h / 2})">${yLabel}</text>`;
+
+      if (records.length >= 2) {
+        if (currentExp === 1) {
+          const x1 = mapX(0), y1 = mapY(0);
+          const x2 = mapX(0.55), y2 = mapY(0.55 / 0.30);
+          html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#10b981" stroke-width="2" stroke-dasharray="5,4" />`;
+        } else if (exp2UseInverseMass) {
+          const x1 = mapX(0), y1 = mapY(0);
+          const x2 = mapX(4.2), y2 = mapY(0.10 * 4.2);
+          html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#10b981" stroke-width="2" stroke-dasharray="5,4" />`;
+        } else {
+          let pathD = '';
+          for (let m = 0.24; m <= 0.32; m += 0.005) {
+            const a = 0.10 / m;
+            const px = mapX(m), py = mapY(a);
+            pathD += (pathD === '' ? `M ${px} ${py}` : ` L ${px} ${py}`);
+          }
+          html += `<path d="${pathD}" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="5,4" />`;
+        }
+      }
+
+      records.forEach(r => {
+        const xVal = currentExp === 1 ? r.forceN : (exp2UseInverseMass ? r.invMass : r.totalMassKg);
+        const yVal = r.accel;
+        const cx = mapX(xVal);
+        const cy = mapY(yVal);
+
+        html += `
+          <g>
+            <circle cx="${cx}" cy="${cy}" r="6" fill="#059669" stroke="#ffffff" stroke-width="2" />
+            <text x="${cx}" y="${cy - 10}" fill="#065f46" font-size="9.5" font-weight="bold" text-anchor="middle" class="mono">
+              (${xVal.toFixed(2)}, ${yVal.toFixed(2)})
+            </text>
+          </g>
+        `;
+      });
+
+      if (records.length === 0) {
+        html += `<text x="${padL + w / 2}" y="${padT + h / 2}" fill="#94a3b8" font-size="12" text-anchor="middle">釋放滑車後，此處將即時描繪實驗數據點</text>`;
+      }
+
+      svg.innerHTML = html;
+
+      if (records.length >= 2) {
+        conclusionBox.classList.remove('hidden');
+        if (currentExp === 1) {
+          conclusionBox.innerHTML = '📈 觀察結論：在系統總質量（0.30 kg）固定下，數據點連成一條通過原點的斜直線，驗證 <strong>外力 F 與加速度 a 成正比</strong>（斜率 = 1 / 總質量 ≈ 3.33 kg⁻¹）。';
+        } else if (exp2UseInverseMass) {
+          conclusionBox.innerHTML = '📈 觀察結論：在定力（F = 0.10 N）作用下，a 與 (1/總質量) 呈通過原點的斜直線（斜率 = 外力 F = 0.10 N），驗證 <strong>加速度 a 與系統總質量成反比</strong>。';
+        } else {
+          conclusionBox.innerHTML = '📉 觀察結論：在定力（F = 0.10 N）作用下，總質量越大、加速度越小，呈現雙曲線反比關係（可點擊上方切換回「1 / 總質量」檢視斜直線）。';
+        }
+      } else {
+        conclusionBox.classList.add('hidden');
+      }
+    }
+
+    initRuler();
+    updateUI();
+  </script>
+</body>
+</html>
